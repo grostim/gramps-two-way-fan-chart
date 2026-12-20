@@ -4166,22 +4166,21 @@ def layout_descendants(
         )
         if marriage_band and branch.unions:
             band_inner, band_outer = marriage_band
-            if measure_only:
-                # Measure every marriage of the generation so the render pass
-                # can apply one shared font size to the whole ring.
-                marriage_cells = union_cells
-                if not marriage_cells:
-                    marriage_cells = (
-                        _DescendantUnionAllocation(
-                            0,
-                            (),
-                            alloc_start,
-                            alloc_sweep,
-                        ),
-                    )
-                for cell in marriage_cells:
-                    if not 0 <= cell.union_index < len(branch.unions):
-                        continue
+            marriage_cells = union_cells or (
+                _DescendantUnionAllocation(0, (), alloc_start, alloc_sweep),
+            )
+            marriage_labels = descendant_marriages or {}
+            for cell in marriage_cells:
+                if not 0 <= cell.union_index < len(branch.unions):
+                    continue
+                union = branch.unions[cell.union_index]
+                has_label = any(marriage_labels.get(union.family_handle, ())[:2])
+                # Keep the band as a bridge to children (including those
+                # beyond the last visible ring), or to carry a visible fact.
+                # Neither reason applies to an empty terminal union cell.
+                if not union.child_handles and not has_label:
+                    continue
+                if measure_only:
                     _collect_descendant_marriage_size(
                         marriage_size_candidates,
                         depth,
@@ -4189,24 +4188,10 @@ def layout_descendants(
                         band_outer,
                         cell.start_angle,
                         cell.sweep_angle,
-                        descendant_marriages or {},
-                        branch.unions[cell.union_index].family_handle,
+                        marriage_labels,
+                        union.family_handle,
                     )
-            else:
-                marriage_cells = union_cells
-                if not marriage_cells:
-                    marriage_cells = (
-                        _DescendantUnionAllocation(
-                            0,
-                            (),
-                            alloc_start,
-                            alloc_sweep,
-                        ),
-                    )
-                for cell in marriage_cells:
-                    if not 0 <= cell.union_index < len(branch.unions):
-                        continue
-                    union = branch.unions[cell.union_index]
+                else:
                     _emit_descendant_marriage_sector(
                         all_children,
                         cx,
@@ -4216,7 +4201,7 @@ def layout_descendants(
                         cell.start_angle,
                         cell.sweep_angle,
                         descendant_generation_fill(inherited_fill_index, depth),
-                        descendant_marriages or {},
+                        marriage_labels,
                         union.family_handle,
                         font_size=generation_marriage_sizes.get(depth),
                         depth=depth,

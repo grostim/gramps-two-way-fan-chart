@@ -100,6 +100,8 @@ available. The label is omitted when privacy rules do not allow it.
 
 When enabled, union sectors are inserted after each descendant
 generation with the same union symbols and marriage details.
+An union with no children and no visible union label has no band sector;
+the partners' names remain visible.
 From the second generation onward the band carries two lines — the
 date on the first, the place on the second — so a distant sector keeps
 the place instead of dropping it. The direct-child band keeps a single

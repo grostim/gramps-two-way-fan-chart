@@ -22,6 +22,7 @@ try:
         SceneRect,
         SceneSector,
         SceneText,
+        estimate_emblem_text_width,
         estimate_text_width,
         split_marriage_emblem,
     )
@@ -40,6 +41,7 @@ except ModuleNotFoundError:
         SceneRect,
         SceneSector,
         SceneText,
+        estimate_emblem_text_width,
         estimate_text_width,
         split_marriage_emblem,
     )
@@ -216,12 +218,14 @@ def _render_text(text: SceneText) -> str:
             f'transform="rotate({_fmt(text.rotation)} {_fmt(text.x)} {_fmt(text.y)})"'
         )
     if text.max_width is not None and text.max_width > 0:
-        fitted_width = min(
-            estimate_text_width(text.content, text.font_size),
-            text.max_width,
-        )
-        attrs.append(f'textLength="{_fmt(fitted_width)}"')
-        attrs.append('lengthAdjust="spacingAndGlyphs"')
+        emblem, _rest = split_marriage_emblem(text.content)
+        natural_width = estimate_emblem_text_width(text.content, text.font_size)
+        # A fitting emblem already has its intended size; SVG textLength
+        # would flatten it horizontally, even in a wide center card.
+        if not emblem or natural_width > text.max_width:
+            fitted_width = min(natural_width, text.max_width)
+            attrs.append(f'textLength="{_fmt(fitted_width)}"')
+            attrs.append('lengthAdjust="spacingAndGlyphs"')
     content = _escape_content(text.content, text.font_size)
     return f"<text {' '.join(attrs)}>{content}</text>"
 

@@ -18,9 +18,9 @@ class ReleaseMetadataTests(unittest.TestCase):
 
         self.assertEqual(metadata.addon, "TwoWayFanChart")
 
-        self.assertEqual(metadata.version, "1.2.98")
+        self.assertEqual(metadata.version, "1.2.99")
         self.assertEqual(metadata.gramps_version, "6.0")
-        self.assertEqual(metadata.tag, "v1.2.98")
+        self.assertEqual(metadata.tag, "v1.2.99")
         self.assertEqual(metadata.archive_name, "TwoWayFanChart.addon.tgz")
 
     def test_addon_manager_listing_id_matches_registered_plugin_id(self):
@@ -70,8 +70,8 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.assertEqual(
             output,
 
-            "version=1.2.98\n"
-            "tag=v1.2.98\n"
+            "version=1.2.99\n"
+            "tag=v1.2.99\n"
             "archive_name=TwoWayFanChart.addon.tgz\n",
         )
 

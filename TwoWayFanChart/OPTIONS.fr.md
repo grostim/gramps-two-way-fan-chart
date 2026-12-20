@@ -108,6 +108,8 @@ de confidentialité continuent de s'appliquer.
 
 Quand activée, des secteurs d'union sont insérés après chaque
 génération de descendants, avec les mêmes symboles et informations.
+Une union sans enfant et sans libellé visible n'a pas de secteur dans
+cette bande ; les noms des partenaires restent affichés.
 À partir de la deuxième génération, la
 bande porte deux lignes — la date sur la première, le lieu sur la
 seconde — afin qu'un secteur éloigné conserve le lieu au lieu de

@@ -92,10 +92,25 @@ class DescendantMarriageTests(unittest.TestCase):
             msg="the capped render must keep the measured year-only labels",
         )
 
-    def test_marriage_bands_emit_sectors_even_without_any_label(self):
-        # P2 follow-up on issue #56: a lineage whose families carry no
-        # marriage label must still get its colored sectors; the band width
-        # is reserved and an unlabeled band is a transparent hole otherwise.
+    def test_childless_union_without_label_has_no_sector_but_keeps_both_names(self):
+        for labels in ({}, {"family-child": ("", "")}):
+            with self.subTest(labels=labels):
+                scene = self._scene(enabled=True, labels=labels)
+                self.assertEqual(sum(isinstance(node, SceneSector) for node in scene.children), 1)
+                text = " ".join(node.content for node in scene.children
+                                if isinstance(node, (SceneText, ScenePathText)))
+                self.assertIn("Child", text)
+                self.assertIn("Spouse", text)
+
+    def test_childless_unions_with_a_marriage_or_divorce_symbol_keep_the_sector(self):
+        for symbol in ("⚭", "⚮"):
+            with self.subTest(symbol=symbol):
+                scene = self._scene(enabled=True, labels={"family-child": (symbol, symbol)})
+                self.assertEqual(sum(isinstance(node, SceneSector) for node in scene.children), 2)
+                self.assertIn(symbol, [node.content for node in scene.children
+                                       if isinstance(node, ScenePathText)])
+
+    def test_unlabeled_union_with_child_keeps_its_connecting_sector(self):
         canvas = calculate_canvas(
             PaperRegion(PaperSize.A0, Orientation.LANDSCAPE),
             ancestor_generations=0,
@@ -118,10 +133,9 @@ class DescendantMarriageTests(unittest.TestCase):
             show_descendant_marriages=True,
             descendant_marriages=marriage_labels,
         )
-        self.assertGreaterEqual(
+        self.assertEqual(
             sum(isinstance(node, SceneSector) for node in scene.children),
-            5,
-            msg="unlabeled marriage bands must still emit their sectors",
+            6,  # Five people sectors and one connecting sector.
         )
 
     def test_option_defaults_to_enabled(self):

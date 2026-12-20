@@ -1,10 +1,12 @@
-# Two-Way Fan Chart 1.2.97
+# Two-Way Fan Chart 1.2.98
 
 Graphical report add-on for Gramps 6.0.x: ancestors above a central couple, descendants below, portrait medallions, and publication-safe privacy filtering.
 
-When recorded, the central couple's marriage date and place appear below
-their life dates. The label is omitted when privacy rules do not permit the
-underlying family or partners to be shown.
+Union labels appear below the central couple's life dates and in ancestor
+and descendant union bands when enabled. ⚭ denotes a family marked Married,
+with date and place when available; ⚮ denotes a recorded Divorce event, even
+if it is undated. The symbols can appear together. The chart's privacy rules
+continue to apply.
 
 ## Options reference
 

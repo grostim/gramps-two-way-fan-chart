@@ -22,7 +22,7 @@ ADDON = "TwoWayFanChart"
 PLUGIN_ID = "two_way_fan_chart"
 GRAMPS_VERSION = "6.0"
 
-VERSION = "1.2.97"
+VERSION = "1.2.98"
 
 channel = channel_from_env()
 status_token, listing_status = channel_status(channel)

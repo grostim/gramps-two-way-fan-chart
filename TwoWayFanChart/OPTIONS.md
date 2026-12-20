@@ -90,21 +90,21 @@ Which families to expand when a person has several unions.
 - Default: `true`
 
 When enabled, each ancestor generation ring gains compact intermediate
-sectors showing the recorded marriage symbol (⚭), year and place of
-each parent couple. The label is omitted when privacy rules do not
-allow the couple to be shown.
+sectors showing ⚭ for a couple marked Married (even without a date) and ⚮
+for a recorded Divorce event. Marriage year and place are shown when
+available. The label is omitted when privacy rules do not allow it.
 
 ### show_descendant_marriages
 - Type: boolean
 - Default: `true`
 
 When enabled, union sectors are inserted after each descendant
-generation showing the recorded marriage symbol (⚭), year and place.
+generation with the same union symbols and marriage details.
 From the second generation onward the band carries two lines — the
 date on the first, the place on the second — so a distant sector keeps
 the place instead of dropping it. The direct-child band keeps a single
 line. When a sector is too narrow for the two readable lines, the band
-keeps one line and the marriage symbol with the year only.
+keeps one line with the symbols and year, without the place.
 
 ---
 

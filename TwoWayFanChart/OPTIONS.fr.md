@@ -97,23 +97,23 @@ Quelles familles développer quand une personne a plusieurs unions.
 - Défaut : `true`
 
 Quand activée, chaque anneau de génération d'ancêtres gagne des
-secteurs intermédiaires compacts affichant le symbole de mariage (⚭),
-l'année et le lieu enregistrés de chaque couple parental. Le libellé
-est omis quand les règles de confidentialité ne permettent pas de
-montrer le couple.
+secteurs intermédiaires compacts affichant ⚭ pour un couple marqué
+« marié » (même sans date) et ⚮ si un événement de divorce est renseigné.
+L'année et le lieu du mariage s'affichent s'ils sont connus. Les règles
+de confidentialité continuent de s'appliquer.
 
 ### show_descendant_marriages
 - Type : booléen
 - Défaut : `true`
 
 Quand activée, des secteurs d'union sont insérés après chaque
-génération de descendants, affichant le symbole de mariage (⚭),
-l'année et le lieu enregistrés. À partir de la deuxième génération, la
+génération de descendants, avec les mêmes symboles et informations.
+À partir de la deuxième génération, la
 bande porte deux lignes — la date sur la première, le lieu sur la
 seconde — afin qu'un secteur éloigné conserve le lieu au lieu de
 l'abandonner. La bande des enfants directs reste sur une seule ligne.
 Quand un secteur est trop étroit pour deux lignes lisibles, la bande
-ne garde qu'une ligne, avec le symbole de mariage et l'année.
+ne garde qu'une ligne, avec les symboles et l'année mais sans le lieu.
 
 ---
 

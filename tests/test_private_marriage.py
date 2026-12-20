@@ -1,10 +1,14 @@
 import unittest
 
 try:
-    from gramps.gen.lib import Date, EventType
+    from gramps.gen.lib import Date, Event, EventRef, EventType, Family, FamilyRelType
     from TwoWayFanChart.facts import extract_union
-    from TwoWayFanChart.model import VisibilityState
-    from TwoWayFanChart.pipeline import _ancestor_marriage_label, _marriage_label
+    from TwoWayFanChart.model import DescendantBranch, PersonNode, UnionBranch, VisibilityState
+    from TwoWayFanChart.pipeline import (
+        _ancestor_marriage_label,
+        _descendant_marriage_labels,
+        _marriage_label,
+    )
 except ModuleNotFoundError:  # pragma: no cover - exercised in CI with Gramps
     Date = None
     EventType = None
@@ -75,6 +79,9 @@ class FakeFamily:
     def get_mother_handle(self):
         return "mother"
 
+    def get_relationship(self):
+        return FamilyRelType.MARRIED
+
     def get_privacy(self):
         return self.private
 
@@ -102,7 +109,7 @@ class FakeDatabase:
         self.places = {"place-1": place, **(places or {})}
 
     def get_event_from_handle(self, handle):
-        return self.event if handle == self.event.handle else None
+        return self.event if self.event and handle == self.event.handle else None
 
     def get_family_from_handle(self, handle):
         return self.family if handle == "family-1" else None
@@ -229,6 +236,70 @@ class PrivateMarriageTests(unittest.TestCase):
         )
 
         self.assertEqual(label, "⚭ 1899")
+
+
+@unittest.skipUnless(EventType is not None, "Gramps is not installed")
+class UnionSymbolTests(unittest.TestCase):
+    def assert_labels(self, relation, expected, *, event_type=None, year=None,
+                      event_private=False, family_private=False, masked=False):
+        family = Family()
+        family.set_relationship(relation)
+        family.set_father_handle("father")
+        family.set_mother_handle("mother")
+        family.set_privacy(family_private)
+        event = None
+        if event_type is not None:
+            event = Event()
+            event.handle = "event-1"
+            event.set_type(event_type)
+            event.set_privacy(event_private)
+            if year is not None:
+                event.get_date_object().set_year(year)
+            ref = EventRef()
+            ref.ref = event.handle
+            family.add_event_ref(ref)
+        database = FakeDatabase(event, family=family)
+
+        def visibility(handle):
+            return None, (
+                VisibilityState.MASKED if masked and handle == "mother"
+                else VisibilityState.VISIBLE
+            )
+
+        for label in (_marriage_label, _ancestor_marriage_label):
+            self.assertEqual(label(database, "family-1", visibility,
+                                   include_private=False), expected)
+        branch = DescendantBranch(
+            "desc-0", PersonNode("father", "I1"), 1,
+            (UnionBranch("family-1", "mother", (), ()),), (),
+        )
+        self.assertEqual(
+            _descendant_marriage_labels(database, (branch,), visibility,
+                                        include_private=False),
+            {"family-1": (expected, expected, False)} if expected else {},
+        )
+
+    def test_registered_marriage_without_event_or_date(self):
+        self.assert_labels(FamilyRelType.MARRIED, "⚭")
+        self.assert_labels(FamilyRelType.MARRIED, "⚭", event_type=EventType.MARRIAGE)
+
+    def test_non_married_or_unknown_never_get_marriage_symbol(self):
+        self.assert_labels(FamilyRelType.UNKNOWN, "")
+        self.assert_labels(FamilyRelType.UNMARRIED, "", event_type=EventType.MARRIAGE,
+                           year=1899)
+
+    def test_divorce_is_independent_of_relationship_type_and_date(self):
+        self.assert_labels(FamilyRelType.UNKNOWN, "⚮", event_type=EventType.DIVORCE)
+        self.assert_labels(FamilyRelType.MARRIED, "⚭ ⚮", event_type=EventType.DIVORCE,
+                           year=1902)
+
+    def test_private_events_and_hidden_families_do_not_expose_divorce(self):
+        for restriction in ("event_private", "family_private", "masked"):
+            with self.subTest(restriction=restriction):
+                self.assert_labels(FamilyRelType.UNKNOWN, "", event_type=EventType.DIVORCE,
+                                   **{restriction: True})
+        self.assert_labels(FamilyRelType.MARRIED, "⚭", event_type=EventType.MARRIAGE,
+                           year=1899, event_private=True)
 
 
 if __name__ == "__main__":

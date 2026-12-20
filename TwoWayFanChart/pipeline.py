@@ -16,7 +16,7 @@ try:
     from TwoWayFanChart.config import ChartConfig, PrivacyMode
     from TwoWayFanChart.extract import extract_chart_graph
     from TwoWayFanChart.facts import (
-        extract_union,
+        format_family_union_labels,
         simple_name,
         simple_dates,
         source_ok_vital_dates,
@@ -50,7 +50,7 @@ except ModuleNotFoundError:
     from config import ChartConfig, PrivacyMode  # type: ignore[no-redef]
     from extract import extract_chart_graph  # type: ignore[no-redef]
     from facts import (  # type: ignore[no-redef]
-        extract_union,
+        format_family_union_labels,
         simple_name,
         simple_dates,
         source_ok_vital_dates,
@@ -196,20 +196,20 @@ def _public_dates(database, handle: str | None) -> str:
     return simple_dates(database, handle)
 
 
-def _marriage_label(
+def _family_union_labels(
     database,
     family_handle: str,
     visibility_lookup,
     *,
     include_private: bool,
-) -> str:
-    """Return only a privacy-safe marriage date and place for one family."""
+) -> tuple[str, str]:
+    """Project full and compact union labels through one privacy gate."""
     try:
         family = database.get_family_from_handle(family_handle)
     except Exception:
-        return ""
+        return "", ""
     if family is None:
-        return ""
+        return "", ""
     if not include_private:
         privacy_getter = getattr(family, "get_privacy", None)
         try:
@@ -220,7 +220,7 @@ def _marriage_label(
             # A privacy inference failure must not expose a family fact.
             family_is_private = True
         if family_is_private:
-            return ""
+            return "", ""
 
     parent_handles = tuple(
         handle
@@ -234,22 +234,27 @@ def _marriage_label(
         visibility_lookup(handle)[1] is not VisibilityState.VISIBLE
         for handle in parent_handles
     ):
-        return ""
+        return "", ""
     try:
-        fact = extract_union(
-            database,
-            family,
-            "years",
-            "locality",
-            include_private=include_private,
+        return format_family_union_labels(
+            database, family, include_private=include_private,
         )
     except Exception:
-        return ""
-    if fact is None:
-        return ""
-    return " · ".join(
-        value for value in (fact.date_text, fact.place) if value
+        return "", ""
+
+
+def _marriage_label(
+    database,
+    family_handle: str,
+    visibility_lookup,
+    *,
+    include_private: bool,
+) -> str:
+    """Return the privacy-safe union label for the center or an ancestor."""
+    full, _compact = _family_union_labels(
+        database, family_handle, visibility_lookup, include_private=include_private,
     )
+    return full
 
 
 def _descendant_marriage_labels(
@@ -259,56 +264,22 @@ def _descendant_marriage_labels(
     *,
     include_private: bool,
     source_ok_lookup=None,
-) -> dict[str, tuple[str, str]]:
-    """Return full/year marriage labels for every rendered descendant union."""
-    labels: dict[str, tuple[str, str]] = {}
+) -> dict[str, tuple[str, str, bool]]:
+    """Return full and compact labels for every rendered descendant union."""
+    labels: dict[str, tuple[str, str, bool]] = {}
     for branch in _iter_all_descendants(branches):
         for union in branch.unions:
             if union.family_handle in labels:
                 continue
-            try:
-                family = database.get_family_from_handle(union.family_handle)
-            except Exception:
-                continue
-            if family is None:
-                continue
-            if not include_private:
-                privacy_getter = getattr(family, "get_privacy", None)
-                try:
-                    if callable(privacy_getter) and bool(privacy_getter()):
-                        continue
-                except Exception:
-                    continue
-            parent_handles = tuple(
-                handle
-                for handle in (
-                    family.get_father_handle(),
-                    family.get_mother_handle(),
-                )
-                if handle
+            full, compact = _family_union_labels(
+                database, union.family_handle, visibility_lookup,
+                include_private=include_private,
             )
-            if not parent_handles or any(
-                visibility_lookup(handle)[1] is not VisibilityState.VISIBLE
-                for handle in parent_handles
-            ):
+            if not full:
                 continue
-            try:
-                fact = extract_union(
-                    database,
-                    family,
-                    "years",
-                    "locality",
-                    include_private=include_private,
-                )
-            except Exception:
-                continue
-            if fact is None:
-                continue
-            year = fact.date_text
-            full = " · ".join(value for value in (year, fact.place) if value)
             labels[union.family_handle] = (
                 full,
-                year,
+                compact,
                 bool(source_ok_lookup(union.family_handle))
                 if source_ok_lookup
                 else False,
@@ -493,7 +464,13 @@ def _build_scene(
                 return False
             if not decision_for_state(_person_visibility(family.get_mother_handle())[1]).expose_details:
                 return False
-            return source_ok_marriage(db, family, source_ok_tag_handle)
+            return source_ok_marriage(
+                db, family, source_ok_tag_handle,
+                include_private=(
+                    config.include_private
+                    and config.privacy_mode is not PrivacyMode.PUBLICATION_SAFE
+                ),
+            )
         except Exception:
             return False
 

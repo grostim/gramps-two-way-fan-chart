@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from gramps.gen.const import GRAMPS_LOCALE as glocale
 from gramps.gen.display.place import displayer as place_displayer
-from gramps.gen.lib import Date, EventType, PlaceType
+from gramps.gen.lib import Date, EventType, FamilyRelType, PlaceType
 from gramps.gen.utils.db import get_birth_or_fallback, get_death_or_fallback
 from gramps.gen.utils.location import get_main_location
 
@@ -68,6 +68,8 @@ def event_date_symbol(event_type: int, occurrence: int = 1) -> str:
         return "†"
     if event_type == EventType.MARRIAGE:
         return "⚭" if occurrence == 1 else f"⚭{occurrence}"
+    if event_type == EventType.DIVORCE:
+        return "⚮"
     return ""
 
 
@@ -263,14 +265,19 @@ def source_ok_marriage(
     family,
     tag_handle: str | None,
     tag_name: str = "Source OK",
+    *,
+    include_private: bool = True,
 ) -> bool:
-    """Return whether the first marriage event of a family carries the tag."""
+    """Return whether the displayed marriage date carries the tag."""
     if family is None or not tag_handle:
         return False
     try:
-        events = _events_for(database, family, EventType.MARRIAGE)
+        if family.get_relationship() != FamilyRelType.MARRIED:
+            return False
+        events = _permitted_family_events(database, family, EventType.MARRIAGE, include_private)
         return bool(
             events
+            and format_date(events[0].get_date_object(), "years")
             and _event_has_source_ok_tag(database, events[0], tag_handle, tag_name)
         )
     except Exception:
@@ -515,6 +522,13 @@ def extract_residence(
     )
 
 
+def _permitted_family_events(database, family, event_type, include_private):
+    return tuple(
+        event for event in _events_for(database, family, event_type)
+        if include_private or not bool(getattr(event, "get_privacy", lambda: False)())
+    )
+
+
 def extract_union(
     database,
     family,
@@ -527,13 +541,7 @@ def extract_union(
     occurrence: int = 1,
 ) -> EventFact | None:
     """Extract the first permitted marriage event in the family's order."""
-    events = _events_for(database, family, EventType.MARRIAGE)
-    if not include_private:
-        events = tuple(
-            event
-            for event in events
-            if not bool(getattr(event, "get_privacy", lambda: False)())
-        )
+    events = _permitted_family_events(database, family, EventType.MARRIAGE, include_private)
     if not events:
         return None
     selected = events[0]
@@ -555,6 +563,23 @@ def extract_union(
         ),
         year=_event_year(selected),
     )
+
+
+def format_family_union_labels(database, family, *, include_private: bool) -> tuple[str, str]:
+    """Return full and compact chart labels for an already visible family."""
+    marriage = divorce = place = ""
+    if family.get_relationship() == FamilyRelType.MARRIED:
+        fact = extract_union(
+            database, family, "years", "locality", include_private=include_private,
+        )
+        marriage = (fact.date_text if fact else "") or event_date_symbol(EventType.MARRIAGE)
+        if fact:
+            place = fact.place
+    if _permitted_family_events(database, family, EventType.DIVORCE, include_private):
+        divorce = event_date_symbol(EventType.DIVORCE)
+
+    compact = " ".join(filter(None, (marriage, divorce)))
+    return " · ".join(filter(None, (compact, place))), compact
 
 
 _INFORMATION_ZONES = {

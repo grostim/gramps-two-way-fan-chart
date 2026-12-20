@@ -95,6 +95,17 @@ class SvgEmblemRenderingTests(unittest.TestCase):
         self.assertNotIn("tspan", svg)
         self.assertIn("Louis 1800", svg)
 
+    def test_standalone_union_emblems_are_not_squeezed_by_center_width(self):
+        for emblem in ("⚭", "⚮"):
+            with self.subTest(emblem=emblem):
+                svg = render_svg(
+                    ScenePage(100, 100),
+                    SceneNode((SceneText(x=50, y=50, content=emblem,
+                                         font_size=3.0, max_width=40.0),)),
+                )
+                self.assertIn(f">{emblem}</tspan>", svg)
+                self.assertNotIn("textLength", svg)
+
     def test_arc_label_emits_enlarged_tspan_without_text_length(self):
         svg = render_svg(
             ScenePage(100, 100),

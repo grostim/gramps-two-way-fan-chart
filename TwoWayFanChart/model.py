@@ -370,8 +370,7 @@ MARRIAGE_EMBLEM_DY_RATIO = 0.12
 
 
 def split_marriage_emblem(content: str) -> tuple[str, str]:
-    """Return ``(emblem, remainder)`` when *content* starts with the
-    marriage emblem ``⚭`` followed by an optional occurrence number.
+    """Return ``(emblem, remainder)`` for leading union emblems ``⚭`` or ``⚮``.
 
     Marriage labels are prefixed with the U+26AD glyph (``⚭ 1900``,
     ``⚭2 1902``). The glyph is drawn smaller than digits at the same
@@ -380,8 +379,10 @@ def split_marriage_emblem(content: str) -> tuple[str, str]:
     (successive-marriage occurrence), so ``⚭2 1902`` enlarges only the
     emblem and keeps ``1902`` readable at the label size.
     """
-    if not content or content[0] != "⚭":
+    if not content or content[0] not in {"⚭", "⚮"}:
         return "", content
+    if content[0] == "⚮":
+        return content[0], content[1:]
     index = 1
     while index < len(content) and content[index].isdigit():
         index += 1

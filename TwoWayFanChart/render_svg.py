@@ -213,6 +213,8 @@ def _render_text(text: SceneText) -> str:
         attrs.append(f'text-anchor="{text.anchor}"')
     if text.font_weight:
         attrs.append(f'font-weight="{text.font_weight}"')
+    if text.italic:
+        attrs.append('font-style="italic"')
     if text.rotation is not None:
         attrs.append(
             f'transform="rotate({_fmt(text.rotation)} {_fmt(text.x)} {_fmt(text.y)})"'

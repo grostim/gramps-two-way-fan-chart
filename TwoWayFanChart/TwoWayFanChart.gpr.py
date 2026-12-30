@@ -10,7 +10,7 @@ register(
         "and portraits around a center family."
     ),
 
-    version="1.2.99",
+    version="1.3.0",
     gramps_target_version="6.0",
     status=STABLE,
     fname="TwoWayFanChart.py",

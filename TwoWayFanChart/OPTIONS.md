@@ -108,6 +108,36 @@ the place instead of dropping it. The direct-child band keeps a single
 line. When a sector is too narrow for the two readable lines, the band
 keeps one line with the symbols and year, without the place.
 
+### show_ancestor_occupations
+- Type: boolean
+- Default: `false`
+
+Shows occupations only for fully visible ancestors in the upper fan, never
+for the center couple, descendants or people shown by name only. The chart
+uses each distinct description from Gramps Occupation events once. It omits
+“retired” when a trade is known. Both options below are available only when
+this option is enabled.
+
+### occupation_maximum
+- Type: integer, 1–3
+- Default: `2`
+
+Limits the number of occupations per ancestor. The chart selects occupations
+mentioned on the most distinct dates first. It displays the selected labels
+in chronological order, with undated occupations last.
+
+If space is tight, the chart shows fewer whole labels before shortening a
+label with an ellipsis (…). If even the shortened label would be hard to
+read, it omits the occupation line.
+
+### show_occupation_count
+- Type: boolean
+- Default: `false`
+
+Appends `+N` to the label when space permits. `N` counts omitted occupations,
+not events. For example, `Weaver +2` means two other distinct occupations
+are not shown.
+
 ---
 
 ## Names

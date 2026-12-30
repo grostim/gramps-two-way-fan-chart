@@ -10,6 +10,7 @@ try:
     from TwoWayFanChart.geometry import PaperRegion, polar_to_cartesian, deg2rad
     from TwoWayFanChart.model import (
         DescendantBranch,
+        Occupation,
         SceneCircle,
         SceneImage,
         SceneMarker,
@@ -40,6 +41,7 @@ except ModuleNotFoundError:
     from geometry import PaperRegion, polar_to_cartesian, deg2rad  # type: ignore[no-redef]
     from model import (  # type: ignore[no-redef]
         DescendantBranch,
+        Occupation,
         SceneCircle,
         SceneImage,
         SceneMarker,
@@ -762,6 +764,9 @@ def layout_ancestors(
     canvas: ChartCanvas,
     ancestor_slots: tuple[tuple, ...],
     *,
+    occupations: dict[str, tuple[Occupation, ...]] | None = None,
+    occupation_maximum: int = 2,
+    show_occupation_count: bool = False,
     show_highlight_markers: bool = False,
     ancestor_marriages: tuple = (),
     show_ancestor_marriages: bool = False,
@@ -1080,6 +1085,9 @@ def layout_ancestors(
                 children, cx, cy, gen_inner, gen_outer,
                 start_angle, sweep_a, outer_r,
                 gen, "a", label, dates_label, portrait, highlighted,
+                occupations=occupations.get(pid, ()) if occupations else (),
+                occupation_maximum=occupation_maximum,
+                show_occupation_count=show_occupation_count,
                 source_ok_dates=source_ok_dates,
                 name_font_size=generation_name_sizes.get(gen),
                 date_font_size=generation_date_sizes.get(gen),
@@ -1095,6 +1103,9 @@ def layout_ancestors(
                 children, cx, cy, gen_inner, gen_outer,
                 start_angle, sweep_b, outer_r,
                 gen, "b", label, dates_label, portrait, highlighted,
+                occupations=occupations.get(pid, ()) if occupations else (),
+                occupation_maximum=occupation_maximum,
+                show_occupation_count=show_occupation_count,
                 source_ok_dates=source_ok_dates,
                 name_font_size=generation_name_sizes.get(gen),
                 date_font_size=generation_date_sizes.get(gen),
@@ -1173,6 +1184,120 @@ def _emit_ancestor_marriage_sector(
     ))
 
 
+def _occupation_label(
+    jobs: tuple[Occupation, ...], limit: int, count: bool, size: float, width: float,
+) -> str:
+    """Keep whole trades first. Never return an orphan count or a tiny fragment."""
+    selected = []
+    label = ""
+    for job in jobs:
+        trial = sorted([*selected, job], key=lambda item: item.order)
+        candidate = " · ".join(item.label for item in trial)
+        if estimate_text_width(candidate, size) <= width:
+            selected, label = trial, candidate
+            if len(selected) == limit:
+                break
+    if selected:
+        if count and len(jobs) > len(selected):
+            extra = f"{label} +{len(jobs) - len(selected)}"
+            if estimate_text_width(extra, size) <= width:
+                return extra
+        return label
+
+    # Reserve a full em for the ellipsis. Prefer a word boundary; very long
+    # single words still need a meaningful prefix. Work only up to the edge.
+    if not jobs:
+        return ""
+    text = jobs[0].label
+    used = size
+    for index, char in enumerate(text):
+        used += estimate_text_width(char, size)
+        if used > width:
+            prefix = text[:index].rstrip()
+            words = prefix.rpartition(" ")[0]
+            if char != " " and len(words) >= 5 and not text[:index].endswith(" "):
+                prefix = words
+            if prefix.rpartition(" ")[2].casefold() in {"de", "des", "du", "à", "et", "of", "and"}:
+                prefix = prefix.rpartition(" ")[0]
+            return prefix + "…" if len(prefix) >= 5 else ""
+    return ""
+
+
+def _occupation_text(
+    jobs: tuple[Occupation, ...], limit: int, count: bool, *,
+    cx: float, cy: float, angle: float, sweep: float, inner: float, outer: float,
+    portrait_r: float, portrait_extent: float, name_r: float, name_size: float,
+    date_r: float, date_size: float, radial_offset: float | None,
+) -> SceneText | None:
+    """Fit a supplementary baseline inside the wedge without moving any label.
+
+    Work in local radial/tangential coordinates. Constrain the entire ink box
+    against both rays and the outer circle, not just its midpoint or arc length.
+    """
+    slope = math.tan(math.radians(sweep / 2))
+    if slope <= 0:
+        return None
+    edge = outer - 0.35
+    target = min(4.0, name_size * 0.8, max(2.0, date_size) if date_size else name_size)
+    portrait_edge = portrait_r + portrait_extent
+    if radial_offset is None:
+        # Try the name/portrait gap first, then the strip inside the portrait,
+        # then outside the dates. A straight line tangent to the inner arc
+        # clears the circular portrait at its middle, not at its endpoints.
+        name_edge = name_r - name_size * 0.75 - 0.3
+        outside = max(name_r + name_size, date_r + date_size if date_size else 0) + 0.3
+        lanes = (
+            (portrait_edge, name_edge - 0.5, name_edge),
+            (inner + 0.25, portrait_r - portrait_extent, name_edge),
+            (max(outside, portrait_edge), edge - 0.5, edge),
+        )
+        for start, stop, boundary in lanes:
+            size = min(target, (stop - start) / 1.25)
+            if size < 2.0:
+                continue
+            radius = start + 0.3 * size
+            half_chord = math.sqrt(max(0.0, boundary**2 - (radius + 0.95 * size)**2))
+            width = 2 * min(start * slope, half_chord) - 1.2
+            if width > 0:
+                x, y = _polar(cx, cy, radius, angle)
+                break
+        else:
+            # Shallow inner rings can have ample space beside the portrait.
+            # Keep even the furthest corner inside the name's inner circle.
+            start = inner + 0.4
+            size = min(target, (name_edge - start) / 1.5)
+            if size < 2.0:
+                return None
+            span = math.sqrt(max(0.0, name_edge**2 - (start + 1.25 * size)**2))
+            end = min(start * slope, span)
+            width = end - portrait_extent - 1.2
+            offset = (end + portrait_extent) / 2
+            base = _polar(cx, cy, start + 0.3 * size, angle)
+            x, y = _tangent_offset(*base, angle, offset if angle < 0 else -offset)
+        rotation = _upright_tangent_rotation(angle)
+    else:
+        # Use the free side below the existing tracks in reading direction.
+        # On the left this is the name side, on the right it is the date side.
+        start = portrait_edge + 0.6
+        occupied = radial_offset + 0.35 * max(name_size, date_size) + 0.4
+        size = min(target, (start * slope - occupied - 0.4) / 1.3)
+        if size < 2.0:
+            return None
+        offset = occupied + size
+        end = math.sqrt(max(0.0, edge**2 - (offset + 0.3 * size)**2))
+        width = end - start - 1.2
+        base = _polar(cx, cy, (start + end) / 2, angle)
+        x, y = _tangent_offset(*base, angle, -offset if angle < 0 else offset)
+        rotation = _outward_radial_rotation(angle)
+    if width <= 0:
+        return None
+    label = _occupation_label(jobs, limit, count, size, width / 1.08)
+    if not label:
+        return None
+    return SceneText(x=x, y=y, content=label, font_size=size, fill=TEXT_GREY,
+                     anchor="middle", rotation=rotation, max_width=width, italic=True)
+
+
 def _emit_ancestor_sector(
     children: list,
     cx: float, cy: float,
@@ -1188,6 +1313,9 @@ def _emit_ancestor_sector(
     name_font_size: float | None = None,
     date_font_size: float | None = None,
     max_image_r: float | None = None,
+    occupations: tuple[Occupation, ...] = (),
+    occupation_maximum: int = 2,
+    show_occupation_count: bool = False,
 ) -> float | None:
     """Emit one ancestor sector with fill, curved label, dates, and medallion.
 
@@ -1484,6 +1612,22 @@ def _emit_ancestor_sector(
                     sweep_angle=sweep,
                 ),
             ))
+
+    # The rare wide G3 and narrow G1/G2 layouts have crossing tracks. Do
+    # not infer a free lane there. Only add text after primary sizing is final.
+    radial = adaptive_tracks and gen != 3
+    tangent = (gen == 3 and use_radial) or (gen != 3 and not use_radial)
+    if occupations and show_text and (radial or tangent):
+        offset = (line_h if use_two_lines else lane_offset) if radial else None
+        trade = _occupation_text(
+            occupations, occupation_maximum, show_occupation_count,
+            cx=cx, cy=cy, angle=mid_angle, sweep=sweep, inner=inner_r, outer=outer_r,
+            portrait_r=med_r_pos, portrait_extent=med_r + (1.6 if highlighted else 0.3),
+            name_r=name_r, name_size=effective_name_size, date_r=life_r,
+            date_size=effective_date_size if dates_label else 0, radial_offset=offset,
+        )
+        if trade is not None:
+            children.append(trade)
 
     # Portrait/fallback medallion sized for this ring and angular lane.
     marker_position: tuple[float, float, float] | None = None

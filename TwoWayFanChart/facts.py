@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from unicodedata import normalize
 
 from gramps.gen.const import GRAMPS_LOCALE as glocale
 from gramps.gen.display.place import displayer as place_displayer
@@ -13,6 +14,7 @@ from gramps.gen.utils.location import get_main_location
 
 try:
     from .model import (
+        Occupation,
         InformationLine,
         InformationProfile,
         PersonView,
@@ -22,6 +24,7 @@ try:
     from .names import NameFormatter, derive_name_labels
 except ImportError:  # Gramps loads add-ons as top-level modules.
     from model import (  # type: ignore[no-redef]
+        Occupation,
         InformationLine,
         InformationProfile,
         PersonView,
@@ -439,6 +442,40 @@ def _event_year(event) -> int | None:
     if date is None or not date.is_valid():
         return None
     return date.get_year() or None
+
+
+def ancestor_occupations(database, person, *, include_private: bool) -> tuple[Occupation, ...]:
+    """Rank permitted descriptions by distinct attestations, not duplicate records."""
+    labels: dict[str, str] = {}
+    dates: dict[str, set[int]] = {}
+    for ref in person.get_primary_event_ref_list():
+        try:
+            if not include_private and ref.get_privacy():
+                continue
+            event = database.get_event_from_handle(ref.get_reference_handle())
+            if event is None or (not include_private and event.get_privacy()):
+                continue
+            if event.get_type() != EventType.OCCUPATION:
+                continue
+            label = normalize("NFC", " ".join((event.get_description() or "").split()))
+            if not label or not label.isprintable():
+                continue
+            date = event.get_date_object()
+            stamp = date.get_sort_value() if _event_year(event) is not None else None
+        except (AttributeError, KeyError, TypeError, ValueError):
+            # A broken reference or missing privacy decision cannot supply a fact.
+            continue
+        key = label.casefold()
+        labels.setdefault(key, label)
+        dates.setdefault(key, set())
+        if stamp is not None:
+            dates[key].add(stamp)
+
+    statuses = {"retraité", "retraitée", "retired", "sans profession", "no occupation"}
+    trades = [key for key in labels if key not in statuses]
+    chronological = sorted(trades or labels, key=lambda k: min(dates[k], default=float("inf")))
+    ranked = sorted(enumerate(chronological), key=lambda item: -len(dates[item[1]]))
+    return tuple(Occupation(labels[key], order) for order, key in ranked)
 
 
 def select_occupations(

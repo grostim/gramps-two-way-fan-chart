@@ -131,7 +131,8 @@ def _render_text(ctx: cairo.Context, text: SceneText) -> None:
     """Render anchored, rotated text with a measured width constraint."""
     ctx.save()
     # Explicitly select a font containing the marriage emblem (U+26AD).
-    ctx.select_font_face("DejaVu Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+    slant = cairo.FONT_SLANT_ITALIC if text.italic else cairo.FONT_SLANT_NORMAL
+    ctx.select_font_face("DejaVu Sans", slant, cairo.FONT_WEIGHT_NORMAL)
     if text.fill:
         r, g, b = _parse_hex_color(text.fill)
         ctx.set_source_rgb(r, g, b)

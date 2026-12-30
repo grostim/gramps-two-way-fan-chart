@@ -131,6 +131,7 @@ gramps -O "MyTree" -a report -p \
 
 - bidirectional ancestor/descendant fan layout;
 - adaptive ancestor depth from 0 to 8 generations, with density-aware detail reduction;
+- optional ancestor occupations, fitted in the remaining space without resizing names or dates;
 - complete given-name + surname labels for the center and ancestors, with usage-name labels for descendants; records without known life years have no date label;
 - central couple marriage date and place when recorded;
 - optional intermediate ancestor-marriage sectors with marriage year and place;
@@ -154,7 +155,7 @@ No real genealogy database, family portrait, or generated chart based on private
 ## Compatibility
 
 - Gramps: **6.0.x**
-- Add-on version: **1.2.99**
+- Add-on version: **1.3.0**
 - SVG: no optional dependency
 - PDF/PNG: Cairo/Pango support required in the Gramps runtime
 

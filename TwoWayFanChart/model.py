@@ -118,6 +118,14 @@ class PersonNode:
 
 
 @dataclass(frozen=True, slots=True)
+class Occupation:
+    """One permitted trade, with display order but no source dates or IDs."""
+
+    label: str
+    order: int
+
+
+@dataclass(frozen=True, slots=True)
 class AncestorSlot:
     """One deterministic position in one of the two ancestor fans."""
 
@@ -309,6 +317,7 @@ class SceneText:
     font_weight: str | None = None
     rotation: float | None = None
     max_width: float | None = None
+    italic: bool = False
 
 
 @dataclass(frozen=True, slots=True)

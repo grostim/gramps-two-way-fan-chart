@@ -16,6 +16,7 @@ try:
     from TwoWayFanChart.config import ChartConfig, PrivacyMode
     from TwoWayFanChart.extract import extract_chart_graph
     from TwoWayFanChart.facts import (
+        ancestor_occupations,
         format_family_union_labels,
         simple_name,
         simple_dates,
@@ -50,6 +51,7 @@ except ModuleNotFoundError:
     from config import ChartConfig, PrivacyMode  # type: ignore[no-redef]
     from extract import extract_chart_graph  # type: ignore[no-redef]
     from facts import (  # type: ignore[no-redef]
+        ancestor_occupations,
         format_family_union_labels,
         simple_name,
         simple_dates,
@@ -378,6 +380,7 @@ def _build_scene(
     # opening media. Results are cached because the same handle can occur in
     # several positions through unions or pedigree collapse.
     visibility_cache: dict[str, tuple[Any | None, VisibilityState]] = {}
+    private_people = set()
     portrait_cache: dict[str, str | None] = {}
 
     def _resolve_highlight_tag_handle() -> str | None:
@@ -408,6 +411,8 @@ def _build_scene(
                     db,
                     years_past_death=config.years_past_death,
                 )
+                if facts.is_private:
+                    private_people.add(handle)
                 state = classify_visibility(
                     facts,
                     privacy_mode=config.privacy_mode,
@@ -442,6 +447,22 @@ def _build_scene(
         if not decision_for_state(state).expose_details:
             return ""
         return _public_dates(db, handle)
+
+    occupation_cache = {}
+
+    def _safe_occupations(handle: str):
+        person, state = _person_visibility(handle)
+        if person is None or not decision_for_state(state).expose_details:
+            return ()
+        if not config.include_private and handle in private_people:
+            return ()
+        if handle not in occupation_cache:
+            occupation_cache[handle] = ancestor_occupations(
+                db, person, include_private=(
+                    config.include_private and config.privacy_mode is not PrivacyMode.PUBLICATION_SAFE
+                ),
+            )
+        return occupation_cache[handle]
 
     def _safe_source_ok_dates(handle: str | None) -> bool:
         """Return whether at least one displayed vital date is source-validated."""
@@ -578,6 +599,7 @@ def _build_scene(
     # --- Ancestor fan with real person names ---
     # Each slot carries its privacy-safe label, dates and optional portrait.
     ancestor_slots: list[tuple[str, str, str, str | None, bool, bool]] = []
+    occupations = {}
     for slot in graph.ancestor_slots:
         if slot.person is not None:
             full_label = _safe_name(slot.person.handle)
@@ -588,6 +610,8 @@ def _build_scene(
             )
             dates_label = _safe_dates(slot.person.handle)
             portrait = _safe_portrait(slot.person.handle)
+            if config.show_ancestor_occupations and label:
+                occupations[slot.position_id] = _safe_occupations(slot.person.handle)
         else:
             label = ""
             dates_label = ""
@@ -627,6 +651,9 @@ def _build_scene(
     ancestors_node = layout_ancestors(
         canvas,
         ancestor_slots=tuple(ancestor_slots),
+        occupations=occupations,
+        occupation_maximum=config.occupation_maximum,
+        show_occupation_count=config.show_occupation_count,
         show_highlight_markers=config.show_highlight_markers,
         ancestor_marriages=ancestor_marriages,
         show_ancestor_marriages=config.show_ancestor_marriages,

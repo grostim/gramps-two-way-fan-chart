@@ -117,6 +117,38 @@ l'abandonner. La bande des enfants directs reste sur une seule ligne.
 Quand un secteur est trop étroit pour deux lignes lisibles, la bande
 ne garde qu'une ligne, avec les symboles et l'année mais sans le lieu.
 
+### show_ancestor_occupations
+- Type : booléen
+- Défaut : `false`
+
+Affiche les professions uniquement pour les ascendants entièrement visibles
+dans l'éventail supérieur, jamais pour le couple central, les descendants
+ou les personnes dont seul le nom est visible. Chaque description distincte
+des événements « Profession » de Gramps ne figure qu'une fois. La mention
+« retraité » est omise si un métier est connu. Les deux options suivantes
+ne sont disponibles que si celle-ci est activée.
+
+### occupation_maximum
+- Type : entier, 1–3
+- Défaut : `2`
+
+Limite le nombre de professions par ascendant. Le graphique privilégie les
+professions mentionnées au plus grand nombre de dates distinctes. Il affiche
+les professions retenues dans l'ordre chronologique, celles sans date en
+dernier.
+
+Si la place manque, le graphique affiche d'abord moins de libellés entiers,
+puis abrège un libellé avec des points de suspension (…). Si le libellé
+abrégé reste illisible, il masque la ligne des professions.
+
+### show_occupation_count
+- Type : booléen
+- Défaut : `false`
+
+Ajoute `+N` au libellé si la place le permet. `N` compte les professions
+omises et non les événements. Par exemple, `Tisseur +2` signifie que deux
+autres professions distinctes ne sont pas affichées.
+
 ---
 
 ## Noms

@@ -8,6 +8,9 @@ OPTIONS_PATH = ROOT / "TwoWayFanChart" / "options.py"
 CONFIG_PATH = ROOT / "TwoWayFanChart" / "config.py"
 
 ACTIVE_CONFIG_FIELDS = {
+    "show_ancestor_occupations",
+    "occupation_maximum",
+    "show_occupation_count",
     "center_family",
     "preset",
     "ancestor_generations",
@@ -37,6 +40,9 @@ ACTIVE_CONFIG_FIELDS = {
 }
 
 ACTIVE_MENU_KEYS = {
+    "show_ancestor_occupations",
+    "occupation_maximum",
+    "show_occupation_count",
     "preset",
     "center_family",
     "ancestor_generations",

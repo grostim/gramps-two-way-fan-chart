@@ -78,6 +78,9 @@ class ChartConfig:
     name_format: str | int = CURRENT_REPORT_NAME_FORMAT
     show_ancestor_marriages: bool = True
     show_descendant_marriages: bool = True
+    show_ancestor_occupations: bool = False
+    occupation_maximum: int = 2
+    show_occupation_count: bool = False
 
     def __post_init__(self) -> None:
         enum_fields = (
@@ -108,6 +111,15 @@ class ChartConfig:
             raise ValueError("name_format must be current_report or a Gramps format ID")
         if self.living_people_mode not in {0, 1, 2, 3, 99}:
             raise ValueError("invalid living people mode")
+        for field_name in ("show_ancestor_occupations", "show_occupation_count"):
+            if not isinstance(getattr(self, field_name), bool):
+                raise ValueError(f"{field_name} must be a boolean")
+        if (
+            not isinstance(self.occupation_maximum, int)
+            or isinstance(self.occupation_maximum, bool)
+            or not 1 <= self.occupation_maximum <= 3
+        ):
+            raise ValueError("occupation_maximum must be an integer from 1 to 3")
 
         GenerationLimits(self.ancestor_generations, self.descendant_generations)
         if self.margin_mm < 0:

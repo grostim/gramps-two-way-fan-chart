@@ -1,4 +1,4 @@
-# Two-Way Fan Chart 1.2.99
+# Two-Way Fan Chart 1.3.0
 
 Graphical report add-on for Gramps 6.0.x: ancestors above a central couple, descendants below, portrait medallions, and publication-safe privacy filtering.
 
@@ -7,6 +7,10 @@ and descendant union bands when enabled. ⚭ denotes a family marked Married,
 with date and place when available; ⚮ denotes a recorded Divorce event, even
 if it is undated. The symbols can appear together. The chart's privacy rules
 continue to apply.
+
+Enable **Show ancestor occupations** to add an italic line of trades in
+ancestor sectors with enough room. It is off by default. Names, dates and
+portraits keep their original size and position.
 
 ## Options reference
 

@@ -286,6 +286,21 @@ class TwoWayFanChartOptions(MenuReportOptions):
             "show_descendant_marriages",
             BooleanOption(_("Show descendant marriages"), True),
         )
+        menu.add_option(
+            _(CATEGORY_FAMILIES),
+            "show_ancestor_occupations",
+            BooleanOption(_("Show ancestor occupations"), False),
+        )
+        menu.add_option(
+            _(CATEGORY_FAMILIES),
+            "occupation_maximum",
+            NumberOption(_("Maximum occupations per ancestor"), 2, 1, 3),
+        )
+        menu.add_option(
+            _(CATEGORY_FAMILIES),
+            "show_occupation_count",
+            BooleanOption(_("Show number of omitted occupations (+N)"), False),
+        )
         name_format = stdoptions.add_name_format_option(menu, _(CATEGORY_NAMES))
         format_items = name_format.get_items()
         name_format.set_items(
@@ -372,6 +387,9 @@ class TwoWayFanChartOptions(MenuReportOptions):
         menu.get_option_by_name("show_portraits").connect(
             "value-changed", self.refresh_dependencies
         )
+        menu.get_option_by_name("show_ancestor_occupations").connect(
+            "value-changed", self.refresh_dependencies
+        )
         menu.get_option_by_name("preset").connect(
             "value-changed", self.apply_selected_preset
         )
@@ -391,6 +409,9 @@ class TwoWayFanChartOptions(MenuReportOptions):
             "descendant_family_policy": config.descendant_family_policy,
             "show_ancestor_marriages": config.show_ancestor_marriages,
             "show_descendant_marriages": config.show_descendant_marriages,
+            "show_ancestor_occupations": config.show_ancestor_occupations,
+            "occupation_maximum": config.occupation_maximum,
+            "show_occupation_count": config.show_occupation_count,
             "show_portraits": config.show_portraits,
             "portrait_source": config.portrait_source,
             "respect_media_crop": config.respect_media_crop,
@@ -479,6 +500,11 @@ class TwoWayFanChartOptions(MenuReportOptions):
             "portrait_treatment",
         ):
             menu.get_option_by_name(name).set_available(portraits_enabled)
+        occupations_enabled = bool(
+            menu.get_option_by_name("show_ancestor_occupations").get_value()
+        )
+        for name in ("occupation_maximum", "show_occupation_count"):
+            menu.get_option_by_name(name).set_available(occupations_enabled)
 
     def _gramps_page_setup(
         self,
@@ -630,6 +656,9 @@ class TwoWayFanChartOptions(MenuReportOptions):
                 descendant_family_policy=value("descendant_family_policy"),
                 show_ancestor_marriages=value("show_ancestor_marriages"),
                 show_descendant_marriages=value("show_descendant_marriages"),
+                show_ancestor_occupations=value("show_ancestor_occupations"),
+                occupation_maximum=value("occupation_maximum"),
+                show_occupation_count=value("show_occupation_count"),
                 show_portraits=value("show_portraits"),
                 portrait_source=value("portrait_source"),
                 respect_media_crop=value("respect_media_crop"),
